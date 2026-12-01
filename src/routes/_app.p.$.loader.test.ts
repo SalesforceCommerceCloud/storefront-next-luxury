@@ -26,6 +26,7 @@ import { siteContext } from '@salesforce/storefront-next-runtime/site-context';
 // Mock fetchProductById directly
 const mockFetchProductById = vi.hoisted(() => vi.fn());
 const mockFetchProductsByIds = vi.hoisted(() => vi.fn(() => Promise.resolve([])));
+const mockFetchAvailabilityByIds = vi.hoisted(() => vi.fn(() => Promise.resolve([])));
 const mockAttemptRouteSeoFallback = vi.hoisted(() => vi.fn());
 // @sfdc-extension-block-start SFDC_EXT_SHIPPING_DELIVERY
 const mockGetInitialDeliveryDestination = vi.hoisted(() =>
@@ -37,6 +38,8 @@ vi.mock('@/lib/api/products.server', () => ({
     fetchProductById: mockFetchProductById,
     fetchProductsByIds: mockFetchProductsByIds,
 }));
+
+vi.mock('@/lib/api/availability.server', () => ({ fetchAvailabilityByIds: mockFetchAvailabilityByIds }));
 
 vi.mock('@/lib/seo/route-fallback.server', () => ({
     attemptRouteSeoFallback: mockAttemptRouteSeoFallback,
@@ -95,6 +98,7 @@ describe('Product Route Loaders', () => {
         shortDescription: 'Test product description',
         longDescription: 'Long test product description',
         master: undefined,
+        inventory: { id: 'site', ats: 9, stockLevel: 9, orderable: true },
     };
 
     const mockAppConfig = {
