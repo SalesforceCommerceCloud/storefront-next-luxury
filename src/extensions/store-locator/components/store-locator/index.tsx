@@ -20,6 +20,8 @@ import { useStoreSelection } from '@/extensions/store-locator/providers/selectio
 import StoreSelectionFeedback from '@/extensions/store-locator/providers/chooser-feedback';
 import BoutiqueDirectory from '../../../../components/boutique-directory';
 import { useBoutiqueList } from '../../hooks/use-boutique-list';
+// @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+import { useStoreSlotContext } from '@/extensions/delivery-slots/lib/store-slot-context';
 
 /**
  * Store-locator body for the luxury vertical — the surface the cart "Collect at Boutique" flow opens.
@@ -38,11 +40,13 @@ export default function StoreLocator(): ReactElement {
     const selectedStoreInfo = useStoreLocator((s) => s.selectedStoreInfo);
     const selectionPending = useStoreLocator((s) => s.selectionPending);
     const selectionError = useStoreLocator((s) => s.selectionError);
-    const close = useStoreLocator((s) => s.close);
     const { select } = useStoreSelection();
     const { stores, availability } = useBoutiqueList(pickupContext);
-    // Set when THIS sheet submitted a selection; the sheet closes only once that exact store is confirmed,
-    // which the cart line item then uses to submit the pickup.
+    // @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+    const slotCtx = useStoreSlotContext();
+    // Set when THIS sheet submitted a selection; cleared once the selection is reflected.
+    // The coordinator's complete() already closes the panel atomically — calling close() here
+    // would wipe confirmedSelection before useConfirmedPickupStore can process it.
     const pendingId = useRef<string | null>(null);
 
     useEffect(() => {
@@ -54,9 +58,8 @@ export default function StoreLocator(): ReactElement {
         }
         if (selectedStoreInfo?.id === id) {
             pendingId.current = null;
-            close();
         }
-    }, [selectionPending, selectionError, selectedStoreInfo?.id, close]);
+    }, [selectionPending, selectionError, selectedStoreInfo?.id]);
 
     const handleSelect = useCallback(
         (id: string) => {
@@ -70,8 +73,16 @@ export default function StoreLocator(): ReactElement {
             };
             pendingId.current = info.id;
             select(info);
+            // @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+            slotCtx?.onStoreSelected(info);
         },
-        [selectionPending, stores, select]
+        [
+            selectionPending,
+            stores,
+            select,
+            // @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+            slotCtx,
+        ]
     );
 
     // Wrap in the same labelled landmark the canonical store-locator renders (`store-locator-heading`), so the
