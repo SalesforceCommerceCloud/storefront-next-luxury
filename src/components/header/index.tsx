@@ -40,7 +40,7 @@ import { Search as SearchIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ChatPill from '@/components/header/chat-pill';
 import { useConfig } from '@salesforce/storefront-next-runtime/config';
-import { isCimulateEnabled, validateCimulateConfig } from '@/components/cimulate';
+import { isCimulateEnabled, validateCimulateConfig, resolveShopperAgentConfig } from '@/components/cimulate';
 import { UITarget } from '@/targets/ui-target';
 import { cn } from '@/lib/utils';
 import { Component } from '@/lib/decorators/component';
@@ -123,12 +123,11 @@ export default function Header({
     const { t } = useTranslation('header');
     const headerRef = useRef<HTMLElement>(null);
     const config = useConfig();
+    const shopperAgent = resolveShopperAgentConfig(config);
     const concealed = useConcealOnScroll();
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const showChat =
-        variant === 'full' &&
-        isCimulateEnabled(config.cimulateAgent?.enabled) &&
-        validateCimulateConfig(config.cimulateAgent);
+        variant === 'full' && isCimulateEnabled(shopperAgent?.enabled) && validateCimulateConfig(shopperAgent);
 
     const updateHeaderHeight = useCallback(() => {
         if (headerRef.current) {
@@ -292,7 +291,7 @@ export default function Header({
                                 {mobileSearchOpen ? <X className="size-5" /> : <SearchIcon className="size-5" />}
                             </Button>
                             <UITarget targetId="sfcc.header.before.cart" />
-                            {showChat && <ChatPill label={config.cimulateAgent?.headerText} />}
+                            {showChat && <ChatPill label={shopperAgent?.headerText} />}
                             <UserActions />
                             <WishlistIcon />
                             <CartBadge />
