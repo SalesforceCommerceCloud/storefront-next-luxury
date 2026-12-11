@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -48,14 +48,13 @@ vi.mock('@/components/header/wishlist-icon', () => ({
     default: () => <div data-testid="wishlist-icon" />,
 }));
 
+const agentEnabled = vi.hoisted(() => ({ value: false }));
+
 vi.mock('@/components/cimulate', () => ({
     openAgentWidget: vi.fn(),
-    isCimulateEnabled: vi.fn(() => false),
-    validateCimulateConfig: vi.fn(() => false),
-    resolveShopperAgentConfig: vi.fn(
-        (cfg: { cimulateAgent?: unknown; commerce?: { shopperAgent?: unknown } }) =>
-            cfg?.commerce?.shopperAgent ?? cfg?.cimulateAgent
-    ),
+    isCimulateEnabled: vi.fn(() => agentEnabled.value),
+    validateCimulateConfig: vi.fn(() => agentEnabled.value),
+    resolveShopperAgentConfig: vi.fn(() => undefined),
 }));
 
 vi.mock('@/targets/ui-target', () => ({
@@ -83,7 +82,22 @@ function renderHeader(ui: React.ReactElement) {
 }
 
 describe('Luxury Header', () => {
+    afterEach(() => {
+        agentEnabled.value = false;
+    });
+
     describe('full variant (default)', () => {
+        it('labels the chat pill from the shopperAgent headerText translation key when the agent is enabled', () => {
+            agentEnabled.value = true;
+            renderHeader(<Header />);
+            expect(screen.getByTestId('header-chat-pill')).toHaveAttribute('aria-label', 'headerText');
+        });
+
+        it('hides the chat pill when the agent is disabled', () => {
+            renderHeader(<Header />);
+            expect(screen.queryByTestId('header-chat-pill')).not.toBeInTheDocument();
+        });
+
         it('renders a left logo with search, account, wishlist, and cart', () => {
             renderHeader(<Header />);
             expect(screen.getByTestId('header-logo')).toBeInTheDocument();

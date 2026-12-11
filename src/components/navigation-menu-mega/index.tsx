@@ -21,7 +21,12 @@ import { Component } from '@/lib/decorators/component';
 import { RegionDefinition } from '@/lib/decorators';
 import { getRegionIds } from '@/lib/decorators/region-definition';
 import { Link } from '@/components/link';
-import { isCimulateEnabled, openAgentWidgetAndSendMessage, validateCimulateConfig } from '@/components/cimulate';
+import {
+    isCimulateEnabled,
+    openAgentWidgetAndSendMessage,
+    resolveShopperAgentConfig,
+    validateCimulateConfig,
+} from '@/components/cimulate';
 import ResponsiveNavigationMenuEngine, {
     type ResponsiveNavigationMenuProps as ResponsiveNavigationMenuPropsBase,
     categoryHasBanner,
@@ -132,8 +137,8 @@ export default function ResponsiveNavigationMenu(props: ResponsiveNavigationMenu
     const { t } = useTranslation('header');
     const { t: tw } = useTranslation('watch');
     const config = useConfig();
-    const watchFinderAgent =
-        isCimulateEnabled(config.cimulateAgent?.enabled) && validateCimulateConfig(config.cimulateAgent);
+    const shopperAgent = resolveShopperAgentConfig(config);
+    const watchFinderAgent = isCimulateEnabled(shopperAgent?.enabled) && validateCimulateConfig(shopperAgent);
 
     // The mega-menu CategoryBanner reads `c_slotBannerImage`, but SCAPI returns that custom attribute
     // verbatim as an unversioned path that never resolves on Managed Runtime (which requires the

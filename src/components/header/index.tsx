@@ -121,11 +121,12 @@ export default function Header({
     variant = 'full',
 }: HeaderProps): ReactElement {
     const { t } = useTranslation('header');
+    const { t: tShopperAgent } = useTranslation('shopperAgent');
     const headerRef = useRef<HTMLElement>(null);
     const config = useConfig();
-    const shopperAgent = resolveShopperAgentConfig(config);
     const concealed = useConcealOnScroll();
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+    const shopperAgent = resolveShopperAgentConfig(config);
     const showChat =
         variant === 'full' && isCimulateEnabled(shopperAgent?.enabled) && validateCimulateConfig(shopperAgent);
 
@@ -291,7 +292,7 @@ export default function Header({
                                 {mobileSearchOpen ? <X className="size-5" /> : <SearchIcon className="size-5" />}
                             </Button>
                             <UITarget targetId="sfcc.header.before.cart" />
-                            {showChat && <ChatPill label={shopperAgent?.headerText} />}
+                            {showChat && <ChatPill label={shopperAgent?.headerText || tShopperAgent('headerText')} />}
                             <UserActions />
                             <WishlistIcon />
                             <CartBadge />

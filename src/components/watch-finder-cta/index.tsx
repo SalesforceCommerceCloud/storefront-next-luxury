@@ -18,7 +18,12 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/components/link';
 import { useConfig } from '@salesforce/storefront-next-runtime/config';
-import { isCimulateEnabled, openAgentWidgetAndSendMessage, validateCimulateConfig } from '@/components/cimulate';
+import {
+    isCimulateEnabled,
+    openAgentWidgetAndSendMessage,
+    resolveShopperAgentConfig,
+    validateCimulateConfig,
+} from '@/components/cimulate';
 
 type WatchFinderCtaProps = {
     children: ReactNode;
@@ -29,8 +34,8 @@ type WatchFinderCtaProps = {
 export default function WatchFinderCta({ children, className, variant }: WatchFinderCtaProps): ReactElement {
     const config = useConfig();
     const { t } = useTranslation('watch');
-    const agentEnabled =
-        isCimulateEnabled(config.cimulateAgent?.enabled) && validateCimulateConfig(config.cimulateAgent);
+    const shopperAgent = resolveShopperAgentConfig(config);
+    const agentEnabled = isCimulateEnabled(shopperAgent?.enabled) && validateCimulateConfig(shopperAgent);
 
     if (agentEnabled) {
         return (
