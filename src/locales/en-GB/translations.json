@@ -2789,6 +2789,11 @@
             }
         }
     },
+    "extDeliverySlots": {
+        "deliverySlots": {
+            "chooseStore": "Choose boutique"
+        }
+    },
     "extStoreLocator": {
         "storeLocator": {
             "title": "Find a Boutique",
