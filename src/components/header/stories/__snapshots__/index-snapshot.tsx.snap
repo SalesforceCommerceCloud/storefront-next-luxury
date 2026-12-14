@@ -5,7 +5,7 @@ exports[`Header stories snapshot > CheckoutVariant story renders and matches sna
   class="min-h-screen bg-background"
 >
   <header
-    class="bg-header-background text-header-foreground border-b border-header-border fixed top-0 left-0 right-0 z-50 [@media(max-height:400px)]:static transition-[background-color,border-color,color] duration-300 ease-out"
+    class="bg-header-background text-header-foreground border-b border-header-border fixed top-[var(--agent-banner-height,0px)] left-0 right-0 z-50 [@media(max-height:400px)]:static transition-[background-color,border-color,color] duration-300 ease-out"
     data-slot="site-header"
     style="--header-height: 0px;"
   >
@@ -76,7 +76,7 @@ exports[`Header stories snapshot > Default story renders and matches snapshot 1`
   class="min-h-screen bg-background"
 >
   <header
-    class="bg-header-background text-header-foreground border-b border-header-border fixed top-0 left-0 right-0 z-50 [@media(max-height:400px)]:static transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
+    class="bg-header-background text-header-foreground border-b border-header-border fixed top-[var(--agent-banner-height,0px)] left-0 right-0 z-50 [@media(max-height:400px)]:static transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
     data-header-concealed="false"
     data-slot="site-header"
     style="--header-height: 0px;"
@@ -456,7 +456,7 @@ exports[`Header stories snapshot > MobileView story renders and matches snapshot
                 }
     </style>
     <header
-      class="bg-header-background text-header-foreground border-b border-header-border fixed top-0 left-0 right-0 z-50 [@media(max-height:400px)]:static transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
+      class="bg-header-background text-header-foreground border-b border-header-border fixed top-[var(--agent-banner-height,0px)] left-0 right-0 z-50 [@media(max-height:400px)]:static transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
       data-header-concealed="false"
       data-slot="site-header"
       style="--header-height: 0px;"
@@ -832,7 +832,7 @@ exports[`Header stories snapshot > WithAnnouncementBanner story renders and matc
     </div>
   </div>
   <header
-    class="bg-header-background text-header-foreground border-b border-header-border fixed top-0 left-0 right-0 z-50 [@media(max-height:400px)]:static transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
+    class="bg-header-background text-header-foreground border-b border-header-border fixed top-[var(--agent-banner-height,0px)] left-0 right-0 z-50 [@media(max-height:400px)]:static transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0"
     data-header-concealed="false"
     data-slot="site-header"
     style="--header-height: 0px;"

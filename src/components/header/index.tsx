@@ -112,7 +112,7 @@ function useConcealOnScroll(): boolean {
 }
 
 const chromeClass =
-    'bg-header-background text-header-foreground border-b border-header-border fixed top-0 left-0 right-0 z-50 [@media(max-height:400px)]:static transition-[background-color,border-color,color] duration-300 ease-out';
+    'bg-header-background text-header-foreground border-b border-header-border fixed top-[var(--agent-banner-height,0px)] left-0 right-0 z-50 [@media(max-height:400px)]:static transition-[background-color,border-color,color] duration-300 ease-out';
 
 export default function Header({
     children,
@@ -210,7 +210,7 @@ export default function Header({
     const concealClass = cn(
         chromeClass,
         'transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0',
-        concealed && '-translate-y-full'
+        concealed && '-translate-y-[calc(100%+var(--agent-banner-height,0px))]'
     );
 
     if (variant === 'checkout') {

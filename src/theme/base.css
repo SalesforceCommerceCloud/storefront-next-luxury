@@ -52,13 +52,13 @@
     }
 
     html {
-        scroll-padding-top: var(--header-height, 120px);
+        scroll-padding-top: calc(var(--header-height, 120px) + var(--agent-banner-height, 0px));
         scrollbar-gutter: stable;
     }
 
     @media (min-width: 64rem) {
         html {
-            scroll-padding-top: var(--header-height, 72px);
+            scroll-padding-top: calc(var(--header-height, 72px) + var(--agent-banner-height, 0px));
         }
     }
 
