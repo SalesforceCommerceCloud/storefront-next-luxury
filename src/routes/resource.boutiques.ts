@@ -19,11 +19,11 @@ import { getConfig } from '@salesforce/storefront-next-runtime/config';
 import type { ShopperStores } from '@/scapi';
 import { fetchBoutiquesForEnrichment, BOUTIQUE_IDS } from '../lib/stores.server';
 import { fetchCategories } from '@/lib/api/categories.server';
-import { createApiClients } from '@/lib/api-clients.server';
 import { getLogger } from '@/lib/logger.server';
 // Per-boutique pickup availability is a BOPIS concern — `isStoreOutOfStock` is a BOPIS-gated export. Gate the
 // import so stripping BOPIS (store-locator kept) leaves this route building a plain boutique list.
 // @sfdc-extension-block-start SFDC_EXT_BOPIS
+import { createApiClients } from '@/lib/api-clients.server';
 import { isStoreOutOfStock } from '@/lib/product/inventory-utils';
 // @sfdc-extension-block-end SFDC_EXT_BOPIS
 import { extractResponseError } from '@/lib/utils';

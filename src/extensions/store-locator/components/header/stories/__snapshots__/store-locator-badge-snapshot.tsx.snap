@@ -2,14 +2,12 @@
 
 exports[`StoreLocatorBadge stories snapshot > Default story renders and matches snapshot 1`] = `
 <div
-  aria-live="polite"
-  class="text-center"
+  class="sr-only"
 />
 `;
 
 exports[`StoreLocatorBadge stories snapshot > SelectedStore story renders and matches snapshot 1`] = `
 <div
-  aria-live="polite"
-  class="text-center"
+  class="sr-only"
 />
 `;

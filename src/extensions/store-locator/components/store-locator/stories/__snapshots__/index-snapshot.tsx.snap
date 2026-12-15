@@ -106,9 +106,14 @@ exports[`StoreLocator stories snapshot > Default story renders and matches snaps
     </div>
   </section>
   <div
-    aria-live="polite"
     class="text-center"
-  />
+  >
+    <p
+      aria-atomic="true"
+      aria-live="polite"
+      data-store-selection-status="true"
+    />
+  </div>
 </section>
 `;
 
@@ -218,9 +223,14 @@ exports[`StoreLocator stories snapshot > DesktopLayout story renders and matches
     </div>
   </section>
   <div
-    aria-live="polite"
     class="text-center"
-  />
+  >
+    <p
+      aria-atomic="true"
+      aria-live="polite"
+      data-store-selection-status="true"
+    />
+  </div>
 </section>
 `;
 
@@ -330,8 +340,13 @@ exports[`StoreLocator stories snapshot > MobileLayout story renders and matches 
     </div>
   </section>
   <div
-    aria-live="polite"
     class="text-center"
-  />
+  >
+    <p
+      aria-atomic="true"
+      aria-live="polite"
+      data-store-selection-status="true"
+    />
+  </div>
 </section>
 `;
