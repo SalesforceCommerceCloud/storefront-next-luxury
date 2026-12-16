@@ -1611,6 +1611,12 @@
                 }
             }
         },
+        "promotedBrand": {
+            "promoted": "Promoted",
+            "shelfLabel": "{{brand}} products",
+            "viewAll": "View all",
+            "loadingLabel": "Loading promoted brand"
+        },
         "collections": {
             "title": "Our Collections",
             "viewAll": "View all collections",
