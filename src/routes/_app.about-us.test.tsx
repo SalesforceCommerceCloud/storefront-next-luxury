@@ -22,6 +22,7 @@ import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
 import AboutUs, { type AboutUsPageData, loader } from './_app.about-us';
 import { createTestContext } from '@/lib/test-utils';
 import { fetchPageWithComponentData } from '@/lib/page-designer/page-loader.server';
+import { requestOriginMiddleware } from '@/middlewares/request-origin';
 
 const { t } = getTranslation();
 
@@ -280,15 +281,16 @@ describe('AboutUs', () => {
         let mockContext: ReturnType<typeof createTestContext>;
         let baseLoaderArgs: Route.LoaderArgs;
 
-        beforeEach(() => {
+        beforeEach(async () => {
             mockContext = createTestContext();
             baseLoaderArgs = {
-                request: new Request('http://localhost/about-us'),
+                request: new Request('http://localhost/about-us', { headers: { host: 'localhost' } }),
                 url: new URL('http://localhost/about-us'),
                 params: { siteId: 'test-site', localeId: 'en-US' },
                 context: mockContext,
                 pattern: '/about-us',
             };
+            await requestOriginMiddleware(baseLoaderArgs as never, () => Promise.resolve(new Response()));
         });
 
         describe('loader (server-side)', () => {

@@ -46,8 +46,11 @@ import HeroCarousel, { type HeroSlide } from '@/components/hero-carousel';
 import HomeParallax from '@/components/home-parallax';
 import { ProductCarouselSkeleton } from '@/components/product-carousel';
 import { ProductCarouselWithData } from '@/components/product-carousel/carousel';
-import { SeoMeta } from '@/components/seo-meta';
-import { buildCanonicalUrl } from '@/utils/canonical-url';
+import { buildSeoPageUrl } from '@/lib/seo/page-url.server';
+import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
+import { loadPageSeo } from '@/lib/seo/page-meta-tags.server';
+import { buildPageSeoMeta, type PageSeoData } from '@/lib/seo/page-meta-tags';
+
 import { useTranslation } from 'react-i18next';
 import type { NormalizedApiError } from '@/lib/api/normalized-api-error';
 import { useSeoUrlContext } from '@/hooks/use-seo-url-context';
@@ -175,8 +178,7 @@ export type HomePageData = {
     page: Awaited<ReturnType<typeof fetchPageWithComponentData>>;
     searchResult: Promise<ShopperSearch.schemas['ProductSearchResult']>;
     categories: Promise<ShopperProducts.schemas['Category'][]>;
-    pageUrl: string;
-    ogImageUrl: string;
+    pageSeo?: PageSeoData;
 };
 
 /**
@@ -205,7 +207,7 @@ export async function loader(args: Route.LoaderArgs): Promise<HomePageData> {
     }
 
     const currency = (args.context.get(siteContext) as SiteContext).currency;
-    const pageUrl = buildCanonicalUrl(requestUrl.origin, requestUrl.pathname, requestUrl.search);
+    const pageUrl = buildSeoPageUrl(args.context, requestUrl);
     const page = fetchPageWithComponentData(args, { pageId: 'homepage' });
     const searchResult = fetchCarouselProducts(args.context, {
         categoryId: 'root',
@@ -218,14 +220,30 @@ export async function loader(args: Route.LoaderArgs): Promise<HomePageData> {
     // first, observe their eventual outcome so a later API failure cannot become unhandled.
     void Promise.allSettled([searchResult, categories]);
 
+    const ogImageUrl = new URL(hero01, requestUrl.origin).href;
+    const { t } = getTranslation(args.context);
+    const pageSeo = await loadPageSeo(args.context, {
+        defaults: {
+            rawTitle: true,
+            title: t('home:meta.title', { defaultValue: 'NextGen PWA Kit Store' }),
+            description: t('home:meta.description', {
+                defaultValue: 'Welcome to our web store for high performers!',
+            }),
+            openGraph: { type: 'website', url: pageUrl, image: ogImageUrl },
+        },
+        target: { scope: 'home' },
+        page,
+    });
     return {
+        pageSeo,
         page: await page,
         searchResult,
         categories,
-        pageUrl,
-        ogImageUrl: new URL(hero01, requestUrl.origin).href,
     };
 }
+
+export const meta: Route.MetaFunction = ({ matches, loaderData, error }) =>
+    buildPageSeoMeta(matches, loaderData?.pageSeo, error);
 
 /**
  * Home page component.
@@ -287,18 +305,6 @@ export default function HomePage({ loaderData }: { loaderData: HomePageData }) {
     return (
         <div data-slot="luxury-home-hero" className="relative bg-background pb-16">
             <h1 className="sr-only">{t('meta.title', { defaultValue: 'NextGen PWA Kit Store' })}</h1>
-            <SeoMeta
-                rawTitle
-                title={t('meta.title', { defaultValue: 'NextGen PWA Kit Store' })}
-                description={t('meta.description', {
-                    defaultValue: 'Welcome to our web store for high performers!',
-                })}
-                openGraph={{
-                    type: 'website',
-                    url: loaderData.pageUrl,
-                    image: loaderData.ogImageUrl,
-                }}
-            />
 
             {/* Empty PD slot above the hero (critical: shares the page boundary). */}
             <Region page={loaderData.page} regionId="top" critical={true} />
