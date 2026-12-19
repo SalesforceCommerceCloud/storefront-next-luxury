@@ -38,9 +38,9 @@ import { useTranslation } from 'react-i18next';
 import logo from '/images/logo.svg';
 import { Search as SearchIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SparklesIcon } from '@/components/icons';
+import ChatPill from '@/components/header/chat-pill';
 import { useConfig } from '@salesforce/storefront-next-runtime/config';
-import { openAgentWidget, isCimulateEnabled, validateCimulateConfig } from '@/components/cimulate';
+import { isCimulateEnabled, validateCimulateConfig, resolveShopperAgentConfig } from '@/components/cimulate';
 import { UITarget } from '@/targets/ui-target';
 import { cn } from '@/lib/utils';
 import { Component } from '@/lib/decorators/component';
@@ -112,7 +112,7 @@ function useConcealOnScroll(): boolean {
 }
 
 const chromeClass =
-    'bg-header-background text-header-foreground border-b border-header-border fixed top-0 left-0 right-0 z-50 [@media(max-height:400px)]:static transition-[background-color,border-color,color] duration-300 ease-out';
+    'bg-header-background text-header-foreground border-b border-header-border fixed top-[var(--agent-banner-height,0px)] left-0 right-0 z-50 [@media(max-height:400px)]:static transition-[background-color,border-color,color] duration-300 ease-out';
 
 export default function Header({
     children,
@@ -121,14 +121,14 @@ export default function Header({
     variant = 'full',
 }: HeaderProps): ReactElement {
     const { t } = useTranslation('header');
+    const { t: tShopperAgent } = useTranslation('shopperAgent');
     const headerRef = useRef<HTMLElement>(null);
     const config = useConfig();
     const concealed = useConcealOnScroll();
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+    const shopperAgent = resolveShopperAgentConfig(config);
     const showChat =
-        variant === 'full' &&
-        isCimulateEnabled(config.cimulateAgent?.enabled) &&
-        validateCimulateConfig(config.cimulateAgent);
+        variant === 'full' && isCimulateEnabled(shopperAgent?.enabled) && validateCimulateConfig(shopperAgent);
 
     const updateHeaderHeight = useCallback(() => {
         if (headerRef.current) {
@@ -210,7 +210,7 @@ export default function Header({
     const concealClass = cn(
         chromeClass,
         'transition-transform duration-300 ease-out motion-reduce:transition-none motion-reduce:translate-y-0',
-        concealed && '-translate-y-full'
+        concealed && '-translate-y-[calc(100%+var(--agent-banner-height,0px))]'
     );
 
     if (variant === 'checkout') {
@@ -234,88 +234,85 @@ export default function Header({
     }
 
     return (
-        <header
-            ref={headerRef}
-            data-slot="site-header"
-            data-header-concealed={concealed ? 'true' : 'false'}
-            className={concealClass}>
-            {announcementSlot}
-            <UITarget targetId="sfcc.header.promo.top" />
-            {beforeHeader}
-            <div className="section-container">
-                <div className="relative flex flex-wrap items-center gap-x-3 py-3 lg:gap-x-6 lg:py-3.5">
-                    <div className="z-10 flex shrink-0 items-center self-stretch">
-                        <div
-                            className="flex items-center self-stretch"
-                            onMouseOver={handleNavMouseOver}
-                            onFocus={handleNavFocus}
-                            onMouseLeave={handleNavMouseLeave}>
-                            {children}
+        <>
+            <header
+                ref={headerRef}
+                data-slot="site-header"
+                data-header-concealed={concealed ? 'true' : 'false'}
+                className={concealClass}>
+                {announcementSlot}
+                <UITarget targetId="sfcc.header.promo.top" />
+                {beforeHeader}
+                <div className="section-container">
+                    <div className="relative flex flex-wrap items-center gap-x-3 py-3 lg:gap-x-6 lg:py-3.5">
+                        <div className="z-10 flex shrink-0 items-center self-stretch">
+                            <div
+                                className="flex items-center self-stretch"
+                                onMouseOver={handleNavMouseOver}
+                                onFocus={handleNavFocus}
+                                onMouseLeave={handleNavMouseLeave}>
+                                {children}
+                            </div>
+                            <Link
+                                to="/"
+                                className="flex shrink-0 items-center max-lg:absolute max-lg:left-1/2 max-lg:top-1/2 max-lg:z-0 max-lg:-translate-x-1/2 max-lg:-translate-y-1/2"
+                                data-testid="header-logo">
+                                <img
+                                    src={logo}
+                                    alt={t('logoAlt')}
+                                    className="h-auto w-auto max-h-5 max-w-[6.25rem] lg:max-h-10 lg:max-w-none [filter:var(--header-logo-filter)]"
+                                />
+                            </Link>
                         </div>
-                        <Link
-                            to="/"
-                            className="flex shrink-0 items-center max-lg:absolute max-lg:left-1/2 max-lg:top-1/2 max-lg:z-0 max-lg:-translate-x-1/2 max-lg:-translate-y-1/2"
-                            data-testid="header-logo">
-                            <img
-                                src={logo}
-                                alt={t('logoAlt')}
-                                className="h-auto w-auto max-h-5 max-w-[6.25rem] lg:max-h-10 lg:max-w-none [filter:var(--header-logo-filter)]"
+
+                        <div
+                            className="order-last mt-2 hidden w-full min-w-0 lg:block xl:order-none xl:mt-0 xl:w-auto xl:flex-1 xl:px-8"
+                            data-slot="luxury-header-search">
+                            <div className="mx-auto w-full max-w-4xl">
+                                <LocationKeyedSearch />
+                            </div>
+                        </div>
+
+                        <div className="relative z-10 ml-auto flex shrink-0 items-center justify-end gap-x-0.5 lg:gap-x-1">
+                            <div
+                                data-slot="luxury-utility-slot"
+                                className="hidden lg:flex items-center self-stretch pr-2"
                             />
-                        </Link>
-                    </div>
-
-                    <div
-                        className="order-last mt-2 hidden w-full min-w-0 lg:block xl:order-none xl:mt-0 xl:w-auto xl:flex-1 xl:px-8"
-                        data-slot="luxury-header-search">
-                        <div className="mx-auto w-full max-w-4xl">
-                            <LocationKeyedSearch />
-                        </div>
-                    </div>
-
-                    <div className="relative z-10 ml-auto flex shrink-0 items-center justify-end gap-x-0.5 lg:gap-x-1">
-                        <div
-                            data-slot="luxury-utility-slot"
-                            className="hidden lg:flex items-center self-stretch pr-2"
-                        />
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="lg:hidden cursor-pointer px-1 text-header-foreground hover:bg-transparent hover:opacity-50 transition-opacity"
-                            onClick={() => setMobileSearchOpen((open) => !open)}
-                            aria-expanded={mobileSearchOpen}
-                            aria-controls="header-mobile-search"
-                            data-testid="header-search-toggle"
-                            aria-label={
-                                mobileSearchOpen ? t('closeSearch', 'Close search') : t('openSearch', 'Open search')
-                            }>
-                            {mobileSearchOpen ? <X className="size-5" /> : <SearchIcon className="size-5" />}
-                        </Button>
-                        <UITarget targetId="sfcc.header.before.cart" />
-                        {showChat && (
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="cursor-pointer lg:px-2 px-1 text-header-foreground hover:bg-transparent hover:opacity-50 transition-opacity"
-                                onClick={() => openAgentWidget()}
-                                aria-label={t('openChat')}>
-                                <SparklesIcon />
+                                className="lg:hidden cursor-pointer px-1 text-header-foreground hover:bg-transparent hover:opacity-50 transition-opacity"
+                                onClick={() => setMobileSearchOpen((open) => !open)}
+                                aria-expanded={mobileSearchOpen}
+                                aria-controls="header-mobile-search"
+                                data-testid="header-search-toggle"
+                                aria-label={
+                                    mobileSearchOpen ? t('closeSearch', 'Close search') : t('openSearch', 'Open search')
+                                }>
+                                {mobileSearchOpen ? <X className="size-5" /> : <SearchIcon className="size-5" />}
                             </Button>
-                        )}
-                        <UserActions />
-                        <WishlistIcon />
-                        <CartBadge />
+                            <UITarget targetId="sfcc.header.before.cart" />
+                            {showChat && <ChatPill label={shopperAgent?.headerText || tShopperAgent('headerText')} />}
+                            <UserActions />
+                            <WishlistIcon />
+                            <CartBadge />
+                        </div>
                     </div>
+
+                    <div data-slot="luxury-catalog-slot" className="hidden lg:block" />
+
+                    {mobileSearchOpen ? (
+                        <div
+                            className="pb-3 pt-1 lg:hidden"
+                            data-testid="header-search-mobile"
+                            id="header-mobile-search">
+                            <LocationKeyedSearch />
+                        </div>
+                    ) : null}
+                    <UITarget targetId="sfcc.header.bnpl.banner" />
                 </div>
-
-                <div data-slot="luxury-catalog-slot" className="hidden lg:block" />
-
-                {mobileSearchOpen ? (
-                    <div className="pb-3 pt-1 lg:hidden" data-testid="header-search-mobile" id="header-mobile-search">
-                        <LocationKeyedSearch />
-                    </div>
-                ) : null}
-                <UITarget targetId="sfcc.header.bnpl.banner" />
-            </div>
-        </header>
+            </header>
+            <UITarget targetId="sfcc.header.after" />
+        </>
     );
 }

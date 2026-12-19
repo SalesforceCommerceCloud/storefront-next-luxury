@@ -20,7 +20,12 @@ import { Link } from '@/components/link';
 import { cn, resolveAssetUrl } from '@/lib/utils';
 import ProductPrice from '@/components/product-price';
 import { useConfig } from '@salesforce/storefront-next-runtime/config';
-import { isCimulateEnabled, openAgentWidgetAndSendMessage, validateCimulateConfig } from '@/components/cimulate';
+import {
+    isCimulateEnabled,
+    openAgentWidgetAndSendMessage,
+    resolveShopperAgentConfig,
+    validateCimulateConfig,
+} from '@/components/cimulate';
 import { collectionDisplayName, getCaseDiameter, getCollection, getMovementType } from '../../lib/luxury-product';
 import { EMPTY_ANSWERS, rankFinderHits, type FinderAnswers, type FinderReasonKey, type RankedWatch } from './match';
 import type { ShopperSearch } from '@/scapi';
@@ -144,8 +149,8 @@ export default function WatchFinderTool({ hits, onSubmit }: WatchFinderToolProps
     const { t } = useTranslation('watch');
     const seoUrlContext = useSeoUrlContext();
     const config = useConfig();
-    const agentEnabled =
-        isCimulateEnabled(config.cimulateAgent?.enabled) && validateCimulateConfig(config.cimulateAgent);
+    const shopperAgent = resolveShopperAgentConfig(config);
+    const agentEnabled = isCimulateEnabled(shopperAgent?.enabled) && validateCimulateConfig(shopperAgent);
     const [started, setStarted] = useState(false);
     const [stepIndex, setStepIndex] = useState(0);
     const [answers, setAnswers] = useState<FinderAnswers>(EMPTY_ANSWERS);

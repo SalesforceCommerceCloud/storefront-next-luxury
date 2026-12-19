@@ -13,16 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useCallback, type ReactElement } from 'react';
-import { useFetcher } from 'react-router';
+import { useCallback, useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { resourceRoutes } from '@/route-paths';
 import { useStoreLocator } from '@/extensions/store-locator/providers/store-locator';
+import { useStoreSelection } from '@/extensions/store-locator/providers/selection';
+import StoreSelectionFeedback from '@/extensions/store-locator/providers/chooser-feedback';
 import BoutiqueDirectory from '../../../../components/boutique-directory';
 import { useBoutiqueList } from '../../hooks/use-boutique-list';
+// @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+import { useStoreSlotContext } from '@/extensions/delivery-slots/lib/store-slot-context';
 
 /**
  * Store-locator body for the luxury vertical — the surface the cart "Collect at Boutique" flow opens.
+ * Fulfillment-first store entry is out of scope for this boutique surface (see store-entry-capabilities).
  *
  * The canonical picker is a postal/radius search that stays empty until the shopper searches and, for a handful
  * of flagship boutiques, returns nothing. Instead this seeds the branded {@link BoutiqueDirectory} with all
@@ -35,25 +38,51 @@ export default function StoreLocator(): ReactElement {
     const { t } = useTranslation('extStoreLocator');
     const pickupContext = useStoreLocator((s) => s.pickupContext);
     const selectedStoreInfo = useStoreLocator((s) => s.selectedStoreInfo);
-    const setSelectedStoreInfo = useStoreLocator((s) => s.setSelectedStoreInfo);
-    const close = useStoreLocator((s) => s.close);
+    const selectionPending = useStoreLocator((s) => s.selectionPending);
+    const selectionError = useStoreLocator((s) => s.selectionError);
+    const { select } = useStoreSelection();
     const { stores, availability } = useBoutiqueList(pickupContext);
-    const persistFetcher = useFetcher();
+    // @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+    const slotCtx = useStoreSlotContext();
+    // Set when THIS sheet submitted a selection; cleared once the selection is reflected.
+    // The coordinator's complete() already closes the panel atomically — calling close() here
+    // would wipe confirmedSelection before useConfirmedPickupStore can process it.
+    const pendingId = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (!pendingId.current || selectionPending) return;
+        const id = pendingId.current;
+        if (selectionError) {
+            pendingId.current = null;
+            return;
+        }
+        if (selectedStoreInfo?.id === id) {
+            pendingId.current = null;
+        }
+    }, [selectionPending, selectionError, selectedStoreInfo?.id]);
 
     const handleSelect = useCallback(
         (id: string) => {
+            if (selectionPending) return;
             const store = stores.find((s) => s.id === id);
             if (!store?.id) return;
-            // Optimistic client state, then persist to the cookie via the canonical action (same as the
-            // canonical store list) so the choice survives reloads and feeds PLP inventory filtering.
-            setSelectedStoreInfo(store);
-            const info = { id: store.id, name: store.name || store.id, inventoryId: store.inventoryId };
-            const formData = new FormData();
-            formData.set('storeInfo', JSON.stringify(info));
-            void persistFetcher.submit(formData, { method: 'POST', action: resourceRoutes.setSelectedStore });
-            close();
+            const info = {
+                id: store.externalId ?? store.id,
+                name: store.name || store.id,
+                inventoryId: store.inventoryId,
+            };
+            pendingId.current = info.id;
+            select(info);
+            // @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+            slotCtx?.onStoreSelected(info);
         },
-        [stores, setSelectedStoreInfo, persistFetcher, close]
+        [
+            selectionPending,
+            stores,
+            select,
+            // @sfdc-extension-line SFDC_EXT_DELIVERY_SLOTS
+            slotCtx,
+        ]
     );
 
     // Wrap in the same labelled landmark the canonical store-locator renders (`store-locator-heading`), so the
@@ -67,9 +96,11 @@ export default function StoreLocator(): ReactElement {
                 layout="panel"
                 stores={stores}
                 availability={availability}
-                selectedId={selectedStoreInfo?.id}
+                selectedId={stores.find((store) => (store.externalId ?? store.id) === selectedStoreInfo?.id)?.id}
                 onSelect={handleSelect}
+                selectionPending={selectionPending}
             />
+            <StoreSelectionFeedback />
         </section>
     );
 }
