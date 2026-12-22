@@ -31,7 +31,8 @@ function normalizeReactIds(element: Element): Element {
 }
 
 // Mock useItemFetcher
-vi.mock('@/hooks/use-item-fetcher', () => ({
+vi.mock('@/hooks/use-item-fetcher', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/hooks/use-item-fetcher')>()),
     useItemFetcherLoading: () => false,
     useItemFetcher: () => ({ Form: (props: any) => <form {...props} />, state: 'idle', submit: vi.fn() }),
 }));
@@ -55,6 +56,7 @@ vi.mock('react-router', async (importOriginal) => {
     return {
         ...actual,
         useFetcher: () => fetcherMock,
+        useFormAction: () => '.',
         useFetchers: () => [],
         useNavigate: () => vi.fn(),
         useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'test' }),
@@ -108,6 +110,9 @@ const { storeLocatorState } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/extensions/store-locator/providers/store-locator', () => ({
+    useOptionalStoreLocatorApi: () => undefined,
+    useSelectedStoreSource: () => null,
+    useLateAuthRecovery: () => () => {},
     default: ({ children }: { children: React.ReactNode }) => children,
     useStoreLocator: (selector: (state: typeof storeLocatorState) => unknown) => selector(storeLocatorState),
 }));

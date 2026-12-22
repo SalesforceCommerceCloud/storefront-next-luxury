@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -21,6 +21,8 @@ import 'reflect-metadata';
 import Header, { HeaderMetadata } from './index';
 import { getRegionDefinitions } from '@/lib/decorators/region-definition';
 import { AllProvidersWrapper } from '@/test-utils/context-provider';
+import { isCimulateEnabled, validateCimulateConfig } from '@/components/cimulate';
+import { useConfig } from '@salesforce/storefront-next-runtime/config';
 
 vi.mock('@/components/link', () => ({
     Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
@@ -46,10 +48,13 @@ vi.mock('@/components/header/wishlist-icon', () => ({
     default: () => <div data-testid="wishlist-icon" />,
 }));
 
+const agentEnabled = vi.hoisted(() => ({ value: false }));
+
 vi.mock('@/components/cimulate', () => ({
     openAgentWidget: vi.fn(),
-    isCimulateEnabled: vi.fn(() => false),
-    validateCimulateConfig: vi.fn(() => false),
+    isCimulateEnabled: vi.fn(() => agentEnabled.value),
+    validateCimulateConfig: vi.fn(() => agentEnabled.value),
+    resolveShopperAgentConfig: vi.fn(() => undefined),
 }));
 
 vi.mock('@/targets/ui-target', () => ({
@@ -60,7 +65,7 @@ vi.mock('@salesforce/storefront-next-runtime/config', async (importOriginal) => 
     const actual = await importOriginal<typeof import('@salesforce/storefront-next-runtime/config')>();
     return {
         ...actual,
-        useConfig: () => ({ cimulateAgent: { enabled: false } }),
+        useConfig: vi.fn(() => ({ cimulateAgent: { enabled: false } })),
     };
 });
 
@@ -77,7 +82,22 @@ function renderHeader(ui: React.ReactElement) {
 }
 
 describe('Luxury Header', () => {
+    afterEach(() => {
+        agentEnabled.value = false;
+    });
+
     describe('full variant (default)', () => {
+        it('labels the chat pill from the shopperAgent headerText translation key when the agent is enabled', () => {
+            agentEnabled.value = true;
+            renderHeader(<Header />);
+            expect(screen.getByTestId('header-chat-pill')).toHaveAttribute('aria-label', 'headerText');
+        });
+
+        it('hides the chat pill when the agent is disabled', () => {
+            renderHeader(<Header />);
+            expect(screen.queryByTestId('header-chat-pill')).not.toBeInTheDocument();
+        });
+
         it('renders a left logo with search, account, wishlist, and cart', () => {
             renderHeader(<Header />);
             expect(screen.getByTestId('header-logo')).toBeInTheDocument();
@@ -126,6 +146,16 @@ describe('Luxury Header', () => {
         it('renders the provided announcementSlot', () => {
             renderHeader(<Header announcementSlot={<div data-testid="announcement-slot">Announcement</div>} />);
             expect(screen.getByTestId('announcement-slot')).toBeInTheDocument();
+        });
+
+        it('shows chat pill when configured via commerce.shopperAgent (new config path)', () => {
+            vi.mocked(isCimulateEnabled).mockReturnValueOnce(true);
+            vi.mocked(validateCimulateConfig).mockReturnValueOnce(true);
+            vi.mocked(useConfig).mockReturnValueOnce({
+                commerce: { shopperAgent: { enabled: 'true', headerText: 'Chat' } },
+            } as ReturnType<typeof useConfig>);
+            renderHeader(<Header />);
+            expect(screen.getByTestId('header-chat-pill')).toBeInTheDocument();
         });
     });
 

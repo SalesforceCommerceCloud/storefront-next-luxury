@@ -260,9 +260,6 @@ const renderComponent = (loaderDataOverrides?: Partial<HomePageData>) => {
         },
         searchResult: Promise.resolve(mockSearchResult),
         categories: Promise.resolve(mockCategories),
-
-        pageUrl: 'http://localhost/',
-        ogImageUrl: 'http://localhost/__ASSET_MOCK__',
     };
     const data = { ...defaultData, ...loaderDataOverrides };
     return render(<HomePage loaderData={data} />);
@@ -288,6 +285,13 @@ describe('HomePage', () => {
             });
             expect(screen.getByText('Find Your Watch')).toBeInTheDocument();
             expect(screen.getByText('Geneva, 1964')).toBeInTheDocument();
+        });
+
+        test('defers loading the below-the-fold finder image', async () => {
+            const { container } = renderComponent();
+            await screen.findByTestId('collection-grid');
+            const image = container.querySelector('[data-slot="luxury-finder-band"] img');
+            expect(image).toHaveAttribute('loading', 'lazy');
         });
 
         test('renders the hero scene (carousel + featured) and collections as static content', async () => {

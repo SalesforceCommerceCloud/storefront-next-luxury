@@ -13,13 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Suspense, Fragment } from 'react';
-import { Await, useRouteLoaderData } from 'react-router';
-import type { loader as rootLoader } from '@/root';
+import { Fragment } from 'react';
 import { shouldRevalidate as shouldRevalidateProduct } from '@/lib/revalidation/routes/product';
 import type { Route } from './+types/_app.p.$';
-import { type ShopperProducts } from '@/scapi';
+import { AuthTokenInvalidError, type ShopperProducts } from '@/scapi';
 import { fetchProductById, fetchProductsByIds } from '@/lib/api/products.server';
+import { seedPdpDeliveryInventory } from '@/lib/product/pdp-delivery-inventory.server';
 import { NormalizedApiError } from '@/lib/api/normalized-api-error';
 import { resolveProductRoute } from '@/lib/seo/url-resolution.server';
 import { getSeoSlugExpansion } from '@/lib/seo/scapi-slugs';
@@ -42,15 +41,18 @@ import { ProductProvider } from '@/providers/product-context';
 import { PageType } from '@/lib/decorators/page-type';
 import { RegionDefinition } from '@/lib/decorators/region-definition';
 import { fetchPageWithComponentData } from '@/lib/page-designer/page-loader.server';
-import { JsonLd } from '@/components/json-ld';
-import { SeoMeta } from '@/components/seo-meta';
-import { generateProductSchema } from '@/utils/product-schema';
+import { resolveSeoDescription } from '@/utils/seo-description.server';
+import { getDeferredPageIdentity, loadPageSeo } from '@/lib/seo/page-meta-tags.server';
+import { buildPageSeoMeta, type PageSeoData } from '@/lib/seo/page-meta-tags';
+import { resolveProductPageSchema } from '@/lib/seo/product-page-schema.server';
 import { buildCanonicalUrl } from '@/utils/canonical-url';
 import { getLogger } from '@/lib/logger.server';
 import { UITarget } from '@/targets/ui-target';
 import ProductViewProvider from '@/providers/product-view';
 // @sfdc-extension-block-start SFDC_EXT_BOPIS
-import { selectedStoreContext } from '@/extensions/store-locator/middlewares/selected-store.server';
+import { resolveSelectedStore } from '@/extensions/store-locator/lib/resolve-selected-store.server';
+import { loadPdpPickupInventory, type PdpPickupInventory } from '@/extensions/bopis/lib/pdp-pickup-inventory.server';
+import { PickupInventoryProvider } from '@/extensions/bopis/context/pickup-inventory';
 import PickupProvider from '@/extensions/bopis/context/pickup-context';
 // @sfdc-extension-block-end SFDC_EXT_BOPIS
 // @sfdc-extension-block-start SFDC_EXT_BNPL
@@ -107,11 +109,15 @@ import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
 export class ProductPageMetadata {}
 
 export type ProductPageData = {
+    // @sfdc-extension-line SFDC_EXT_BOPIS
+    pickupInventory?: Promise<PdpPickupInventory>;
     product: ShopperProducts.schemas['Product'];
     page: ReturnType<typeof fetchPageWithComponentData>;
     pageKey: string;
     pageUrl: string;
-    productSchema: Promise<ReturnType<typeof generateProductSchema> | null>;
+    /** Plain-text meta description, resolved in the loader so the HTML parser stays server-side. */
+    seoDescription?: string;
+    pageSeo?: PageSeoData;
     alsoBuyRecommendations: Promise<Recommendation>;
     straps: ShopperProducts.schemas['Product'][];
     // @sfdc-extension-block-start SFDC_EXT_BNPL
@@ -136,7 +142,7 @@ export type ProductPageData = {
  * `Response(message, { status: 404 })` so React Router renders the 404 page with
  * the proper HTTP status (essential for SEO).
  *
- * @returns Object containing the resolved product, page data, and schema promises
+ * @returns Object containing the resolved product, page data, and resolved head metadata
  */
 export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
     const { request, context } = args;
@@ -169,10 +175,6 @@ export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
         variantPid: variantPid || undefined,
     });
 
-    // @sfdc-extension-block-start SFDC_EXT_BOPIS
-    const selectedStoreInfo = context.get(selectedStoreContext);
-    // @sfdc-extension-block-end SFDC_EXT_BOPIS
-
     // Get currency from context for product pricing
     const { currency } = siteCtx;
 
@@ -185,9 +187,15 @@ export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
     // needs the product ID and drives above-the-fold star display + SEO.
     const reviewsSummaryPromise = getReviewsSummary(productLookupId);
     // @sfdc-extension-block-end SFDC_EXT_RATINGS_REVIEWS
+    // @sfdc-extension-block-start SFDC_EXT_BOPIS
+    const selectionPromise = resolveSelectedStore(context);
+    // @sfdc-extension-block-end SFDC_EXT_BOPIS
+
     let product: ShopperProducts.schemas['Product'] | null;
+    // @sfdc-extension-line SFDC_EXT_BOPIS
+    let pickupInventory: Promise<PdpPickupInventory>;
     try {
-        product = await fetchProductById(context, productLookupId, {
+        const productPromise = fetchProductById(context, productLookupId, {
             expand: [
                 'availability', // <-- TTL = 60s (!)
                 'bundled_products',
@@ -204,12 +212,12 @@ export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
             allImages: true,
             perPricebook: true,
             ...(currency ? { currency } : {}),
-            // @sfdc-extension-block-start SFDC_EXT_BOPIS
-            // Include inventoryIds parameter when store is selected
-            ...(selectedStoreInfo?.inventoryId ? { inventoryIds: [selectedStoreInfo.inventoryId] } : {}),
-            // @sfdc-extension-block-end SFDC_EXT_BOPIS
         });
+        // @sfdc-extension-line SFDC_EXT_BOPIS
+        pickupInventory = loadPdpPickupInventory(context, productPromise, requestUrl.searchParams, selectionPromise);
+        product = await productPromise;
     } catch (e) {
+        if (e instanceof AuthTokenInvalidError) throw e;
         if (e instanceof NormalizedApiError && e.status === 404 && !variantPid) {
             const fallback = await attemptRouteSeoFallback(context, request);
             if (fallback) return fallback as never;
@@ -232,6 +240,16 @@ export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
     });
     if (canonicalRedirect) {
         throw canonicalRedirect;
+    }
+
+    try {
+        product = (await seedPdpDeliveryInventory(context, product, requestUrl.searchParams)) ?? product;
+    } catch (e) {
+        if (e instanceof AuthTokenInvalidError) throw e;
+        if (e instanceof NormalizedApiError && e.status) {
+            throw new Response(e.message, { status: e.status });
+        }
+        throw new Response('Internal Server Error', { status: 500 });
     }
 
     // Strap swatch tiles and per-variant hero frames come from SCAPI/DIS: the dataset ships native
@@ -265,25 +283,6 @@ export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
 
     const pageUrl = buildCanonicalUrl(requestUrl.origin, requestUrl.pathname, requestUrl.search);
 
-    // Generate product schema in loader (server-side) for SEO.
-    // Wrapped in a Promise so it can be rendered through Suspense without blocking
-    // the loader response. The inner try/catch logs synchronous schema-generation failures
-    // (this is local computation, not a SCAPI call — `fetchProductById` already logs SCAPI
-    // errors at the API layer) so we keep visibility on rare malformed-input bugs.
-    // Render-time failures degrade silently via the route-level <Await errorElement={null}>.
-    const productSchemaPromise: Promise<ReturnType<typeof generateProductSchema> | null> = Promise.resolve().then(
-        () => {
-            try {
-                // Reuse the canonical page URL so structured data points at the same preferred URL
-                // as the canonical <link> and og:url (buildCanonicalUrl already avoids internal hosts).
-                return generateProductSchema(product, pageUrl);
-            } catch (error) {
-                logger.error('Error generating product schema in loader', { error });
-                return null;
-            }
-        }
-    );
-
     // Category context for Page Designer PDP content, sourced from the primary_category
     // expansion (falls back to the flat primaryCategoryId when the expansion is absent).
     const primaryCategoryId = product.primaryCategory?.id ?? product.primaryCategoryId;
@@ -292,6 +291,32 @@ export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
         productId: productLookupId,
         ...(primaryCategoryId ? { categoryId: primaryCategoryId } : {}),
     });
+    const { t } = getTranslation(context);
+    const seoDescription = resolveSeoDescription([
+        product.pageDescription,
+        product.shortDescription,
+        t('common:seoDescriptionFallback', {
+            name: product.name || product.id,
+            siteName: t('common:defaultSiteName'),
+        }),
+    ]);
+
+    const pageSeoPromise = loadPageSeo(context, {
+        page: getDeferredPageIdentity(page),
+        legacyTags: product.pageMetaTags,
+        defaults: {
+            title: product.name,
+            description: seoDescription,
+            openGraph: {
+                type: 'product',
+                url: pageUrl,
+                image:
+                    product.imageGroups?.find((group) => group.viewType === 'large')?.images?.[0]?.link ??
+                    product.imageGroups?.[0]?.images?.[0]?.link,
+            },
+        },
+    });
+    void pageSeoPromise.catch(() => undefined);
 
     // @sfdc-extension-block-start SFDC_EXT_RATINGS_REVIEWS
     // Await the summary started earlier (ran in parallel with fetchProductById).
@@ -311,12 +336,19 @@ export async function loader(args: Route.LoaderArgs): Promise<ProductPageData> {
     };
     // @sfdc-extension-block-end SFDC_EXT_PRODUCT_CONTENT
 
+    // Catalog copy can contain authored HTML (`shortDescription` is markup), so resolve the meta
+    // description to plain text here, falling back to generated copy when the product has none.
+
+    const pageSeo = resolveProductPageSchema(context, await pageSeoPromise, product, pageUrl);
     return {
+        pageSeo,
         product,
         page,
         pageKey: productId,
         pageUrl,
-        productSchema: productSchemaPromise,
+        seoDescription,
+        // @sfdc-extension-line SFDC_EXT_BOPIS
+        pickupInventory,
         // Catalog-derived "You might also like" — other watches from this timepiece's collection.
         // Replaces the live Einstein recommender (empty on this instance) with an always-on,
         // deterministic rail, mirroring the furniture vertical's category-based recommendations.
@@ -359,7 +391,6 @@ export const shouldRevalidate = shouldRevalidateProduct;
 
 function ProductContent({
     product,
-    url,
     straps,
     // @sfdc-extension-block-start SFDC_EXT_RATINGS_REVIEWS
     reviewsSummary,
@@ -371,7 +402,6 @@ function ProductContent({
     // @sfdc-extension-block-end SFDC_EXT_PRODUCT_CONTENT
 }: {
     product: ShopperProducts.schemas['Product'];
-    url: string;
     straps: ShopperProducts.schemas['Product'][];
     // @sfdc-extension-block-start SFDC_EXT_RATINGS_REVIEWS
     reviewsSummary: ReviewsSummaryData;
@@ -383,10 +413,6 @@ function ProductContent({
     // @sfdc-extension-block-end SFDC_EXT_PRODUCT_CONTENT
 }) {
     useProductViewTracking(product);
-
-    const primaryImage =
-        product.imageGroups?.find((g) => g.viewType === 'large')?.images?.[0]?.link ??
-        product.imageGroups?.[0]?.images?.[0]?.link;
 
     const isProductASet = isProductSet(product);
     const isProductABundle = isProductBundle(product);
@@ -402,15 +428,6 @@ function ProductContent({
                 <ProductReviewsProvider summary={reviewsSummary} reviewsListPromise={reviewsList}>
                     <WriteReviewFormProvider writeReviewFormPromise={writeReviewForm}>
                         {/* @sfdc-extension-block-end SFDC_EXT_RATINGS_REVIEWS */}
-                        <SeoMeta
-                            title={product.name}
-                            description={product.pageDescription || product.shortDescription}
-                            openGraph={{
-                                type: 'product',
-                                url,
-                                image: primaryImage,
-                            }}
-                        />
                         <ProductViewProvider
                             product={product}
                             mode="add"
@@ -467,7 +484,6 @@ function ProductDetailView({ loaderData }: { loaderData: ProductPageData }) {
             {/* Gallery + buy box sit flush under the fixed header. */}
             <ProductContent
                 product={loaderData.product}
-                url={loaderData.pageUrl}
                 straps={loaderData.straps}
                 // @sfdc-extension-block-start SFDC_EXT_RATINGS_REVIEWS
                 reviewsSummary={loaderData.reviewsSummary}
@@ -495,7 +511,11 @@ function ProductDetailView({ loaderData }: { loaderData: ProductPageData }) {
 
     let finalContent = content;
     // @sfdc-extension-block-start SFDC_EXT_BOPIS
-    finalContent = <PickupProvider>{finalContent}</PickupProvider>;
+    finalContent = (
+        <PickupInventoryProvider promise={loaderData.pickupInventory}>
+            <PickupProvider>{finalContent}</PickupProvider>
+        </PickupInventoryProvider>
+    );
     // @sfdc-extension-block-end SFDC_EXT_BOPIS
     // @sfdc-extension-block-start SFDC_EXT_BNPL
     finalContent = (
@@ -516,30 +536,19 @@ function ProductDetailView({ loaderData }: { loaderData: ProductPageData }) {
 /**
  * Product page component that displays a product with its details and category breadcrumbs.
  * The page key ensures React only remounts when navigating to a different product, not variants.
- * @returns JSX element representing the product page with Suspense boundary
+ * @returns JSX element representing the product page
  */
 export default function ProductPage({ loaderData }: { loaderData: ProductPageData }) {
     // Use pageKey from loaderData to force remount only when productId changes
     // This prevents showing skeleton when switching variants (pid parameter)
     const pageKey = loaderData.pageKey;
 
-    const rootData = useRouteLoaderData<typeof rootLoader>('root');
-    const nonce = rootData?.nonce ?? undefined;
-
     return (
         <Fragment key={pageKey}>
             <ProductDetailView loaderData={loaderData} />
-
-            {/* Product JSON-LD Schema for SEO - render after page content so it appears at end of body flow.
-                JSON-LD is non-critical: errorElement renders nothing so a schema-generation failure
-                silently degrades to no <script> tag. */}
-            <Suspense fallback={null}>
-                <Await resolve={loaderData.productSchema} errorElement={null}>
-                    {(productSchema) =>
-                        productSchema ? <JsonLd data={productSchema} id="product-schema" nonce={nonce} /> : null
-                    }
-                </Await>
-            </Suspense>
         </Fragment>
     );
 }
+
+export const meta: Route.MetaFunction = ({ matches, loaderData, error }) =>
+    buildPageSeoMeta(matches, loaderData?.pageSeo, error);

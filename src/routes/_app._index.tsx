@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { getSafeReturnUrl } from '@/lib/utils';
 import { Suspense } from 'react';
 import { Await, redirect, useAsyncError } from 'react-router';
 import type { Route } from './+types/_app._index';
@@ -24,6 +25,7 @@ import { Region } from '@/components/region';
 import ContentCard from '@/components/content-card';
 import { Link } from '@/components/link';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { getConfig } from '@salesforce/storefront-next-runtime/config';
 import { boutiqueAppointmentHref } from '@/lib/boutique-href';
 import WatchFinderCta from '@/components/watch-finder-cta';
@@ -38,12 +40,17 @@ import { getLogger } from '@/lib/logger.server';
 import hero01 from '/images/hero-01.webp';
 import hero02 from '/images/hero-02.webp';
 import hero03 from '/images/hero-03.webp';
+import finderBand from '/images/finder-band.webp';
+import interFont from '/fonts/inter-latin-wght.woff2';
 import HeroCarousel, { type HeroSlide } from '@/components/hero-carousel';
 import HomeParallax from '@/components/home-parallax';
 import { ProductCarouselSkeleton } from '@/components/product-carousel';
 import { ProductCarouselWithData } from '@/components/product-carousel/carousel';
-import { SeoMeta } from '@/components/seo-meta';
-import { buildCanonicalUrl } from '@/utils/canonical-url';
+import { buildSeoPageUrl } from '@/lib/seo/page-url.server';
+import { getTranslation } from '@salesforce/storefront-next-runtime/i18n';
+import { loadPageSeo } from '@/lib/seo/page-meta-tags.server';
+import { buildPageSeoMeta, type PageSeoData } from '@/lib/seo/page-meta-tags';
+
 import { useTranslation } from 'react-i18next';
 import type { NormalizedApiError } from '@/lib/api/normalized-api-error';
 import { useSeoUrlContext } from '@/hooks/use-seo-url-context';
@@ -106,6 +113,27 @@ function FeaturedProductsError() {
     );
 }
 
+// The parallax layer (not the carousel, whose images are hidden) paints the hero, so it is the LCP
+// element. Preloading it lets the browser fetch it with the HTML instead of after hydration. Inter is
+// the body face and otherwise loads only once CSS is parsed, which shifts text when it swaps in.
+export const links: Route.LinksFunction = () => [
+    { rel: 'preload', href: hero01, as: 'image', type: 'image/webp', fetchPriority: 'high' },
+    { rel: 'preload', href: interFont, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+];
+
+function CollectionGridSkeleton() {
+    return (
+        <section className="section-container py-12 md:py-16" data-slot="luxury-collection-tiles-skeleton">
+            <div className="mb-8 h-10" />
+            <Grid className="grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }, (_, index) => (
+                    <Skeleton key={index} className="aspect-square w-full" />
+                ))}
+            </Grid>
+        </section>
+    );
+}
+
 function CollectionGrid({
     categories,
     headingLevel = 'h2',
@@ -150,8 +178,7 @@ export type HomePageData = {
     page: Awaited<ReturnType<typeof fetchPageWithComponentData>>;
     searchResult: Promise<ShopperSearch.schemas['ProductSearchResult']>;
     categories: Promise<ShopperProducts.schemas['Category'][]>;
-    pageUrl: string;
-    ogImageUrl: string;
+    pageSeo?: PageSeoData;
 };
 
 /**
@@ -176,11 +203,11 @@ export async function loader(args: Route.LoaderArgs): Promise<HomePageData> {
             prefix: config.url.prefix,
             params: { siteId: siteRef, localeId: localeRef },
         });
-        throw redirect(`${prefixedPath}/`);
+        throw redirect(getSafeReturnUrl(`${prefixedPath}/`));
     }
 
     const currency = (args.context.get(siteContext) as SiteContext).currency;
-    const pageUrl = buildCanonicalUrl(requestUrl.origin, requestUrl.pathname, requestUrl.search);
+    const pageUrl = buildSeoPageUrl(args.context, requestUrl);
     const page = fetchPageWithComponentData(args, { pageId: 'homepage' });
     const searchResult = fetchCarouselProducts(args.context, {
         categoryId: 'root',
@@ -193,14 +220,30 @@ export async function loader(args: Route.LoaderArgs): Promise<HomePageData> {
     // first, observe their eventual outcome so a later API failure cannot become unhandled.
     void Promise.allSettled([searchResult, categories]);
 
+    const ogImageUrl = new URL(hero01, requestUrl.origin).href;
+    const { t } = getTranslation(args.context);
+    const pageSeo = await loadPageSeo(args.context, {
+        defaults: {
+            rawTitle: true,
+            title: t('home:meta.title', { defaultValue: 'NextGen PWA Kit Store' }),
+            description: t('home:meta.description', {
+                defaultValue: 'Welcome to our web store for high performers!',
+            }),
+            openGraph: { type: 'website', url: pageUrl, image: ogImageUrl },
+        },
+        target: { scope: 'home' },
+        page,
+    });
     return {
+        pageSeo,
         page: await page,
         searchResult,
         categories,
-        pageUrl,
-        ogImageUrl: new URL(hero01, requestUrl.origin).href,
     };
 }
+
+export const meta: Route.MetaFunction = ({ matches, loaderData, error }) =>
+    buildPageSeoMeta(matches, loaderData?.pageSeo, error);
 
 /**
  * Home page component.
@@ -262,18 +305,6 @@ export default function HomePage({ loaderData }: { loaderData: HomePageData }) {
     return (
         <div data-slot="luxury-home-hero" className="relative bg-background pb-16">
             <h1 className="sr-only">{t('meta.title', { defaultValue: 'NextGen PWA Kit Store' })}</h1>
-            <SeoMeta
-                rawTitle
-                title={t('meta.title', { defaultValue: 'NextGen PWA Kit Store' })}
-                description={t('meta.description', {
-                    defaultValue: 'Welcome to our web store for high performers!',
-                })}
-                openGraph={{
-                    type: 'website',
-                    url: loaderData.pageUrl,
-                    image: loaderData.ogImageUrl,
-                }}
-            />
 
             {/* Empty PD slot above the hero (critical: shares the page boundary). */}
             <Region page={loaderData.page} regionId="top" critical={true} />
@@ -315,7 +346,7 @@ export default function HomePage({ loaderData }: { loaderData: HomePageData }) {
             {/* Post-hero sections — static. z-[1] bg keeps them above any sticky hero layer. */}
             <div className="relative z-[1] bg-background">
                 {/* Collections */}
-                <Suspense fallback={null}>
+                <Suspense fallback={<CollectionGridSkeleton />}>
                     <Await resolve={loaderData.categories}>
                         {(categories) => <CollectionGrid categories={categories} />}
                     </Await>
@@ -344,8 +375,9 @@ export default function HomePage({ loaderData }: { loaderData: HomePageData }) {
                     data-slot="luxury-finder-band"
                     className="relative overflow-hidden bg-primary text-primary-foreground">
                     <img
-                        src="/images/finder-band.webp"
+                        src={finderBand}
                         alt=""
+                        loading="lazy"
                         className="absolute inset-0 h-full w-full object-cover"
                     />
                     <div className="absolute inset-0 bg-primary/75" />
@@ -374,7 +406,7 @@ export default function HomePage({ loaderData }: { loaderData: HomePageData }) {
                             imageAlt={t('pair.boutiques.imageAlt')}
                             buttonText={t('pair.boutiques.cta')}
                             buttonAriaLabel={t('pair.boutiques.cta')}
-                            buttonLink="/boutiques"
+                            buttonLink="/appointments"
                             showBackground={false}
                             showBorder={false}
                             loading="lazy"

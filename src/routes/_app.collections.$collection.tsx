@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { getSafeReturnUrl } from '@/lib/utils';
 import { redirect, type LoaderFunctionArgs } from 'react-router';
 import { createCategoryUrlFromLegacyPath } from '@/route-paths';
 import { buildUrlFromContext } from '@/lib/url.server';
@@ -30,7 +31,7 @@ export function loader(args: LoaderFunctionArgs): Response {
         siteId: site?.site.id ?? '',
         seoRoutes: config.url?.seoRoutes,
     });
-    return redirect(buildUrlFromContext(destination, args.context));
+    return redirect(getSafeReturnUrl(buildUrlFromContext(destination, args.context)));
 }
 
 export default function CollectionRedirect(): null {
