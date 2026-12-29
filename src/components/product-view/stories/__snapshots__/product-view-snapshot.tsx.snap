@@ -161,13 +161,13 @@ exports[`ProductView stories snapshot > FourDimensions story renders and matches
                   data-size="default"
                   data-slot="button"
                   data-variant="outline"
-                  href="/RefArchGlobal/en-GB/boutiques?product=ln-heritage-001"
+                  href="/RefArchGlobal/en-GB/appointments?product=ln-heritage-001"
                 >
                   Book an appointment
                 </a>
                 <a
                   class="text-center text-sm text-foreground underline underline-offset-4"
-                  href="/RefArchGlobal/en-GB/boutiques?product=ln-heritage-001"
+                  href="/RefArchGlobal/en-GB/appointments?product=ln-heritage-001"
                 >
                   Find a boutique
                 </a>
@@ -809,13 +809,13 @@ exports[`ProductView stories snapshot > MissingImages story renders and matches 
                   data-size="default"
                   data-slot="button"
                   data-variant="outline"
-                  href="/RefArchGlobal/en-GB/boutiques?product=061492183589M"
+                  href="/RefArchGlobal/en-GB/appointments?product=061492183589M"
                 >
                   Book an appointment
                 </a>
                 <a
                   class="text-center text-sm text-foreground underline underline-offset-4"
-                  href="/RefArchGlobal/en-GB/boutiques?product=061492183589M"
+                  href="/RefArchGlobal/en-GB/appointments?product=061492183589M"
                 >
                   Find a boutique
                 </a>
@@ -1504,13 +1504,13 @@ exports[`ProductView stories snapshot > OutOfStock story renders and matches sna
                   data-size="default"
                   data-slot="button"
                   data-variant="outline"
-                  href="/RefArchGlobal/en-GB/boutiques?product=061492183589M"
+                  href="/RefArchGlobal/en-GB/appointments?product=061492183589M"
                 >
                   Book an appointment
                 </a>
                 <a
                   class="text-center text-sm text-foreground underline underline-offset-4"
-                  href="/RefArchGlobal/en-GB/boutiques?product=061492183589M"
+                  href="/RefArchGlobal/en-GB/appointments?product=061492183589M"
                 >
                   Find a boutique
                 </a>
@@ -2213,13 +2213,13 @@ exports[`ProductView stories snapshot > Playground story renders and matches sna
                   data-size="default"
                   data-slot="button"
                   data-variant="outline"
-                  href="/RefArchGlobal/en-GB/boutiques?product=061492183589M"
+                  href="/RefArchGlobal/en-GB/appointments?product=061492183589M"
                 >
                   Book an appointment
                 </a>
                 <a
                   class="text-center text-sm text-foreground underline underline-offset-4"
-                  href="/RefArchGlobal/en-GB/boutiques?product=061492183589M"
+                  href="/RefArchGlobal/en-GB/appointments?product=061492183589M"
                 >
                   Find a boutique
                 </a>
@@ -2840,13 +2840,13 @@ exports[`ProductView stories snapshot > PriceOnRequest story renders and matches
                   data-size="default"
                   data-slot="button"
                   data-variant="outline"
-                  href="/RefArchGlobal/en-GB/boutiques?product=ln-limited-005"
+                  href="/RefArchGlobal/en-GB/appointments?product=ln-limited-005"
                 >
                   Book an appointment
                 </a>
                 <a
                   class="text-center text-sm text-foreground underline underline-offset-4"
-                  href="/RefArchGlobal/en-GB/boutiques?product=ln-limited-005"
+                  href="/RefArchGlobal/en-GB/appointments?product=ln-limited-005"
                 >
                   Find a boutique
                 </a>
@@ -3423,13 +3423,13 @@ exports[`ProductView stories snapshot > Waitlist story renders and matches snaps
                   data-size="default"
                   data-slot="button"
                   data-variant="default"
-                  href="/RefArchGlobal/en-GB/boutiques?product=ln-limited-001"
+                  href="/RefArchGlobal/en-GB/appointments?product=ln-limited-001"
                 >
                   Book an appointment
                 </a>
                 <a
                   class="text-center text-sm text-foreground underline underline-offset-4"
-                  href="/RefArchGlobal/en-GB/boutiques?product=ln-limited-001"
+                  href="/RefArchGlobal/en-GB/appointments?product=ln-limited-001"
                 >
                   Find a boutique
                 </a>

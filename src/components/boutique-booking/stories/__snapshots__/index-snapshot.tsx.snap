@@ -19,14 +19,14 @@ exports[`BoutiqueBooking stories snapshot > AppointmentRequired story renders an
       data-size="default"
       data-slot="button"
       data-variant="default"
-      href="/RefArchGlobal/en-GB/boutiques?product=ln-heritage-001"
+      href="/RefArchGlobal/en-GB/appointments?product=ln-heritage-001"
     >
       Book an appointment
     </a>
     <a
       class="text-center text-sm text-foreground underline underline-offset-4"
       data-discover="true"
-      href="/RefArchGlobal/en-GB/boutiques?product=ln-heritage-001"
+      href="/RefArchGlobal/en-GB/appointments?product=ln-heritage-001"
     >
       Find a boutique
     </a>
@@ -53,14 +53,14 @@ exports[`BoutiqueBooking stories snapshot > Default story renders and matches sn
       data-size="default"
       data-slot="button"
       data-variant="outline"
-      href="/RefArchGlobal/en-GB/boutiques"
+      href="/RefArchGlobal/en-GB/appointments"
     >
       Book an appointment
     </a>
     <a
       class="text-center text-sm text-foreground underline underline-offset-4"
       data-discover="true"
-      href="/RefArchGlobal/en-GB/boutiques"
+      href="/RefArchGlobal/en-GB/appointments"
     >
       Find a boutique
     </a>

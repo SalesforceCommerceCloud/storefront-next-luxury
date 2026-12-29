@@ -87,7 +87,7 @@ export default function MainFooter(): ReactElement {
                                 </h2>
                                 <ul className="flex flex-col gap-2 text-sm">
                                     <li>
-                                        <Link to={'/boutiques' as '/'} className="hover:text-foreground">
+                                        <Link to={'/appointments' as '/'} className="hover:text-foreground">
                                             {t('links.boutiques', { defaultValue: 'Find a boutique' })}
                                         </Link>
                                     </li>

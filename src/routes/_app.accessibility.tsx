@@ -46,7 +46,7 @@ export default function AccessibilityPage({ loaderData }: { loaderData: StaticDo
                 imageUrl={salonImage}
                 imageAlt={t('legal.accessibility.salons.imageAlt')}
                 buttonText={t('legal.accessibility.salons.cta')}
-                buttonLink={'/boutiques' as '/'}
+                buttonLink={'/appointments' as '/'}
             />
             <div className="-mx-[var(--page-gutter)] bg-secondary px-[var(--page-gutter)] py-12">
                 <Contact />

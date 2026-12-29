@@ -85,7 +85,7 @@ function renderLuxuryPdp(
                 ),
             },
             {
-                path: '/boutiques',
+                path: '/appointments',
                 element: <div data-testid="boutiques-page" />,
             },
             {
@@ -134,7 +134,7 @@ describe('Luxury ProductView appointment vs Add to Cart', () => {
         renderLuxuryPdp('ln-heritage-002', product);
         expect(screen.queryByRole('button', { name: /add to cart/i })).not.toBeInTheDocument();
         const appointment = screen.getByRole('link', { name: /book an appointment/i });
-        expect(appointment).toHaveAttribute('href', expect.stringContaining('/boutiques'));
+        expect(appointment).toHaveAttribute('href', expect.stringContaining('/appointments'));
         expect(appointment).toHaveAttribute('href', expect.stringContaining('product=ln-heritage-002'));
         expect(appointment).not.toHaveAttribute('href', expect.stringContaining('appointment=1'));
         expect(screen.getByRole('link', { name: /find a boutique/i })).toBeInTheDocument();

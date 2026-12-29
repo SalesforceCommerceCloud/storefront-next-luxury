@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-/** Boutique booking always starts on the directory. Never skip to the form. */
+/** Boutique booking links go to the appointments page (the only booking surface; there is no /boutiques page). */
 export function boutiqueAppointmentHref(productId?: string): '/' {
     const params = new URLSearchParams();
     if (productId) params.set('product', productId);
     const query = params.toString();
-    return (query ? `/boutiques?${query}` : '/boutiques') as '/';
+    return (query ? `/appointments?${query}` : '/appointments') as '/';
 }

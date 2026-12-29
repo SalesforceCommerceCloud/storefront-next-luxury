@@ -113,7 +113,7 @@ exports[`ProductTile luxury variant stories snapshot > Limited story renders and
             data-size="default"
             data-slot="button"
             data-variant="default"
-            href="/RefArchGlobal/en-GB/boutiques?product=ln-limited-001"
+            href="/RefArchGlobal/en-GB/appointments?product=ln-limited-001"
           >
             Book an appointment
           </a>
@@ -287,7 +287,7 @@ exports[`ProductTile luxury variant stories snapshot > WithDiameter story render
             data-size="default"
             data-slot="button"
             data-variant="default"
-            href="/RefArchGlobal/en-GB/boutiques?product=ln-heritage-001"
+            href="/RefArchGlobal/en-GB/appointments?product=ln-heritage-001"
           >
             Book an appointment
           </a>

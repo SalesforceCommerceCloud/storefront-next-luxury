@@ -152,7 +152,7 @@ function PostContactStaticContent({ t }: { t: TFunction<'aboutUs'> }) {
                     defaultValue: 'Quiet boutique interior with a limestone wall and a single vitrine.',
                 })}
                 buttonText={t('section.ourTeam.cta', { defaultValue: 'Find a boutique' })}
-                buttonLink={'/boutiques' as '/'}
+                buttonLink={'/appointments' as '/'}
                 className="py-0"
             />
         </>

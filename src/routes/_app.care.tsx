@@ -73,7 +73,7 @@ export default function CarePage({ loaderData }: { loaderData: StaticDocumentDat
                 imageUrl={salonImage}
                 imageAlt={t('carePage.boutique.imageAlt')}
                 buttonText={t('carePage.boutique.cta')}
-                buttonLink={'/boutiques' as '/'}
+                buttonLink={'/appointments' as '/'}
             />
         </StaticDocument>
     );

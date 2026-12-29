@@ -30,7 +30,7 @@ function renderBooking(intent: 'browse' | 'appointment' = 'browse') {
                     </AllProvidersWrapper>
                 ),
             },
-            { path: '/boutiques', element: <div /> },
+            { path: '/appointments', element: <div /> },
         ],
         { initialEntries: ['/'] }
     );
@@ -42,20 +42,20 @@ describe('BoutiqueBooking', () => {
         renderBooking('browse');
         expect(screen.getByTestId('boutique-booking')).toBeInTheDocument();
         const book = screen.getByRole('link', { name: /book an appointment/i });
-        expect(book).toHaveAttribute('href', expect.stringContaining('/boutiques'));
+        expect(book).toHaveAttribute('href', expect.stringContaining('/appointments'));
         expect(book).toHaveAttribute('href', expect.stringContaining('product=ln-heritage-001'));
         expect(book).not.toHaveAttribute('href', expect.stringContaining('appointment=1'));
         expect(book).not.toHaveAttribute('href', expect.stringContaining('#appointment'));
         expect(screen.getByRole('link', { name: /find a boutique/i })).toHaveAttribute(
             'href',
-            expect.stringContaining('/boutiques')
+            expect.stringContaining('/appointments')
         );
     });
 
     test('appointment intent uses the same boutique picker path', () => {
         renderBooking('appointment');
         const link = screen.getByRole('link', { name: /book an appointment/i });
-        expect(link).toHaveAttribute('href', expect.stringContaining('/boutiques'));
+        expect(link).toHaveAttribute('href', expect.stringContaining('/appointments'));
         expect(link).toHaveAttribute('href', expect.stringContaining('product=ln-heritage-001'));
         expect(link).not.toHaveAttribute('href', expect.stringContaining('appointment=1'));
         expect(link).not.toHaveAttribute('href', expect.stringContaining('#appointment'));

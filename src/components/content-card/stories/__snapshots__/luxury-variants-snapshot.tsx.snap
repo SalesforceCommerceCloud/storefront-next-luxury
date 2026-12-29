@@ -123,7 +123,7 @@ exports[`ContentCard editorial layout stories snapshot > Split story renders and
           data-size="default"
           data-slot="button"
           data-variant="default"
-          href="/boutiques"
+          href="/appointments"
         >
           Find a boutique
         </a>
@@ -179,7 +179,7 @@ exports[`ContentCard editorial layout stories snapshot > Stack story renders and
           data-size="default"
           data-slot="button"
           data-variant="default"
-          href="/boutiques"
+          href="/appointments"
         >
           Find a boutique
         </a>
