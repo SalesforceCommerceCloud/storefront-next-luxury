@@ -15,6 +15,7 @@
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { mockAltSiteObject } from '@/test-utils/config';
 import type { RouterContextProvider } from 'react-router';
 import type { ShopperProducts } from '@/scapi';
 import { loader } from './_app.p.$';
@@ -139,7 +140,11 @@ describe('Product Route Loaders', () => {
                 return mockAuthSession;
             }
             if (context === siteContext) {
-                return { currency: 'USD', site: { id: 'test-site' }, locale: { id: 'en-US' } };
+                return {
+                    currency: 'USD',
+                    site: { ...mockAltSiteObject, id: 'test-site' },
+                    locale: { id: 'en-US', preferredCurrency: 'USD' },
+                };
             }
             // @sfdc-extension-block-start SFDC_EXT_BOPIS
             if (context === selectedStoreContext) {
